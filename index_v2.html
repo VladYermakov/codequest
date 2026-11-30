@@ -90,7 +90,7 @@ const stringChallenges=[
 ];
 challengeSets['9А'].push(...stringChallenges);
 challengeSets['9Г'].push(...stringChallenges);
-challengeSets['9А'].push(
+const advancedStringChallenges = [
   {
     group: 'Рядки',
     title: 'Склади ініціали',
@@ -151,7 +151,9 @@ challengeSets['9А'].push(
       { inputs: { topics: ['математика', 'python', 'sql'] }, expected: '#МАТЕМАТИКА #PYTHON #SQL' },
     ],
   },
-);
+];
+challengeSets['9А'].push(...advancedStringChallenges);
+challengeSets['9Г'].push(...advancedStringChallenges);
 const initialUrl=new URL(window.location.href);const requestedClass=initialUrl.searchParams.get('class');if(requestedClass==='10Д')window.location.replace('/sql');const hasSelectedClass=Boolean(challengeSets[requestedClass]);let activeClass=hasSelectedClass?requestedClass:'8В';let challenges=challengeSets[activeClass];const requestedTask=Number.parseInt(initialUrl.searchParams.get('task')||'',10);let activeChallenge=Number.isInteger(requestedTask)&&requestedTask>=1&&requestedTask<=challenges.length?requestedTask-1:0;let authUser=null;let pyodide=null,running=false;
 function updateTaskUrl(){const url=new URL(window.location.href);url.searchParams.set('class',activeClass);url.searchParams.set('task',String(activeChallenge+1));window.history.replaceState(null,'',url);$('leaderboardPageLink').href='/leaderboard?class='+encodeURIComponent(activeClass);$('fullLeaderboardLink').href='/leaderboard?class='+encodeURIComponent(activeClass)}
 function getStorageKey(){return 'codequest-classroom-v2-'+activeClass+'-'+(authUser?.username||'guest')}
