@@ -13,7 +13,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CLASS_NAMES = {"8В", "9А", "9Г"}
 TEACHER_CLASS_NAMES = CLASS_NAMES | {"10Д"}
-CLASS_TASK_COUNTS = {"8В": 20, "9А": 26, "9Г": 26}
+CLASS_TASK_COUNTS = {"8В": 27, "9А": 26, "9Г": 26}
 
 
 def task_count_for(class_name):
