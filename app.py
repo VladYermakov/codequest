@@ -449,7 +449,7 @@ def save_sql_progress():
         return jsonify(error="Увійдіть, щоб зберігати прогрес 10Д."), 401
     payload = request.get_json(silent=True) or {}
     challenge_id = payload.get("challenge_id")
-    if isinstance(challenge_id, bool) or not isinstance(challenge_id, int) or not 0 <= challenge_id < 10:
+    if isinstance(challenge_id, bool) or not isinstance(challenge_id, int) or not 0 <= challenge_id < 24:
         return jsonify(error="Невідоме SQL-завдання."), 400
     if SQLParticipant.query.filter_by(account_id=account.id).first() is None:
         db.session.add(SQLParticipant(account_id=account.id))

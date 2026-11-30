@@ -9,11 +9,15 @@
 .classselect{border:1px solid var(--line);border-radius:20px;background:#fff;padding:8px 10px;color:var(--green);font:700 12px var(--sans);cursor:pointer}.identity{display:flex;align-items:center;gap:12px;font-size:12px}.track-intro{font-size:11px;line-height:1.5;color:var(--muted);margin:0 0 12px}.task-status{float:right;color:var(--green);font-size:10px;font-weight:700}.task.done{border-color:#c9dfc9;background:#f0f7ee}.leaderboard{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.leaderboard h3{font-size:13px;margin:0 0 8px}.leader-row{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-top:1px solid #eff1ed;font-size:11px}.leader-row small{color:var(--muted)}.auth-overlay{position:fixed;inset:0;background:#17221ecc;display:grid;place-items:center;padding:18px;z-index:5}.auth-overlay[hidden]{display:none}.auth-card{width:min(390px,100%);padding:24px;background:#fff;border-radius:15px;box-shadow:0 20px 80px #0004}.auth-card h2{margin:0 0 7px;font-size:21px}.auth-card p{font-size:13px;line-height:1.5;color:var(--muted)}.auth-card input{display:block;width:100%;margin:10px 0;padding:11px;border:1px solid var(--line);border-radius:8px;font:inherit}.auth-buttons{display:flex;gap:8px}.auth-buttons button{flex:1;border:0;border-radius:8px;padding:10px;background:var(--green);color:white;font-weight:700;cursor:pointer}.auth-buttons button+button{background:#eaf4e8;color:var(--green)}.auth-error{min-height:18px;color:#a4553e;font-size:12px}
 @media(max-width:760px){.shell{padding:0 14px}.grid{grid-template-columns:1fr}.tasks{order:2}.intro{padding-top:24px}h1{font-size:26px}.top{height:64px}}
 </style>
+<style>
+.task-group-heading{margin:18px 0 7px;padding-top:11px;border-top:1px solid var(--line);font-size:10px;line-height:1.4;text-transform:uppercase;letter-spacing:.5px;color:var(--green)}
+.tasks h2+.track-intro+.task-group-heading{margin-top:7px;padding-top:0;border-top:0}
+</style>
 </head>
 <body><div class="shell">
 <header class="top"><div class="brand">&lt;/&gt; code<em>quest</em></div><div class="identity"><span id="studentName">Гість</span><select class="classselect" id="classSelect" aria-label="Оберіть клас"><option value="8В">8В клас</option><option value="9А">9А клас</option><option value="9Г">9Г клас</option><option value="10Д" selected>10Д клас</option></select><button class="classselect" id="logout" hidden>Вийти</button></div></header>
 <section class="intro"><div class="eyebrow">10Д КЛАС</div><h1>Завдання з SQL</h1><p>Читай таблиці, знаходь потрібні дані та перевіряй запити на навчальній базі.</p></section>
-<div class="grid"><aside class="panel tasks"><h2>Завдання</h2><p class="track-intro">Починаємо з простих запитів SELECT і умов WHERE.</p><div id="tasks"></div><div class="safe"><strong>Ізольоване середовище.</strong> Кожен запуск створює нову тимчасову базу у вашому браузері. Запити не надсилаються на сервер і не можуть змінити дані CodeQuest чи бази інших учнів.</div><div class="leaderboard"><h3>🏆 Таблиця лідерів 10Д</h3><a href="/leaderboard?class=10%D0%94" style="font-size:11px;color:#236b4d;font-weight:700">Відкрити окрему сторінку →</a><div id="mySqlScore" class="track-intro"></div><div id="leaderboard"></div></div></aside>
+<div class="grid"><aside class="panel tasks"><h2>Завдання</h2><p class="track-intro">Почни з основ SELECT і WHERE. Далі — два уроки про складніші запити до однієї таблиці. JOIN поки не використовуємо.</p><div id="tasks"></div><div class="safe"><strong>Ізольоване середовище.</strong> Кожен запуск створює нову тимчасову базу у вашому браузері. Запити не надсилаються на сервер і не можуть змінити дані CodeQuest чи бази інших учнів.</div><div class="leaderboard"><h3>🏆 Таблиця лідерів 10Д</h3><a href="/leaderboard?class=10%D0%94" style="font-size:11px;color:#236b4d;font-weight:700">Відкрити окрему сторінку →</a><div id="mySqlScore" class="track-intro"></div><div id="leaderboard"></div></div></aside>
 <main class="panel"><div class="head"><h2 id="title"></h2><p id="description"></p></div><pre class="schema" id="schema"></pre><div class="editorbar">query.sql · SQLite</div><textarea id="query" spellcheck="false" placeholder="-- Напишіть SQL-запит тут" aria-label="Редактор SQL"></textarea><div class="actions"><span class="hint">Ctrl / ⌘ + Enter — запустити</span><button class="run" id="run">▶ &nbsp; Запустити запит</button></div><div class="output" id="output">Результат запиту з’явиться тут.</div></main></div>
 <footer class="foot">Навчальна база створюється заново для кожного запуску. &nbsp; <a href="/teacher">Вхід учителя</a></footer>
 </div>
@@ -39,12 +43,33 @@ id | назва (title) | автор (author) | рік (year)
 3 | На крилах пісень | Леся Українка | 1893
 …
 
-Товари · products
-id | назва (name) | ціна (price) | кількість (quantity)
-1 | Зошит | 35 | 12
-2 | Ручка | 20 | 0
-3 | Рюкзак | 850 | 4
-…
+Початкові товари · stationery
+назва (name) | ціна (price) | кількість (quantity)
+Зошит | 35 | 12
+Ручка | 20 | 0
+Рюкзак | 850 | 4
+Олівець | 10 | 20
+Пенал | 120 | 5
+Папір | 90 | 0
+Фломастери | 75 | 8
+
+Каталог товарів · products
+id | name | category | price | stock | rating | brand
+1 | Навушники AirBeat | Аудіо | 1800 | 12 | 4.6 | Aster
+2 | Миша Swift | Аксесуари | 650 | 25 | 4.4 | Nexa
+3 | Клавіатура TypePro | Аксесуари | 1450 | 8 | 4.7 | Nexa
+4 | Монітор View 24 | Дисплеї | 5200 | 5 | 4.8 | Aster
+5 | Монітор View 27 | Дисплеї | 7800 | 3 | 4.9 | Aster
+6 | Колонка MiniSound | Аудіо | 950 | 18 | 4.1 | Sonic
+7 | Мікрофон Talk | Аудіо | 2300 | 0 | 4.5 | Sonic
+8 | Вебкамера Clear | Відео | 1600 | 7 | 4.2 | Nexa
+9 | Флешка 64GB | Накопичувачі | 420 | 40 | 4.0 | DataX
+10 | SSD 1TB | Накопичувачі | 3100 | 6 | 4.8 | DataX
+11 | Килимок XL | Аксесуари | 550 | 30 | 4.3 | Nexa
+12 | Навушники Studio | Аудіо | 4200 | 4 | 4.9 | Sonic
+13 | Камера Stream | Відео | 3900 | 2 | 4.6 | Aster
+14 | Флешка 128GB | Накопичувачі | 700 | 0 | 4.2 | DataX
+15 | Підставка Laptop | Аксесуари | 800 | 15 | 4.1 | Nexa
 
 Оцінки · grades
 id | учень (student) | предмет (subject) | бал (score)
@@ -60,16 +85,78 @@ const tasks=[
  {title:'Покажи всі книжки',description:'Виведи всі колонки й усі рядки з таблиці books.',table:'books',answer:{columns:['id','title','author','year'],rows:[[1,'Кобзар','Тарас Шевченко',1840],[2,'Лісова пісня','Леся Українка',1911],[3,'На крилах пісень','Леся Українка',1893],[4,'Тигролови','Іван Багряний',1944],[5,'Місто','Валер’ян Підмогильний',1928],[6,'Кайдашева сім’я','Іван Нечуй-Левицький',1879]]}},
  {title:'Знайди книжки Лесі Українки',description:'Виведи лише колонку title для книжок, у яких author — «Леся Українка».',table:'books',answer:{columns:['title'],rows:[['Лісова пісня'],['На крилах пісень']]}},
  {title:'Знайди книжки після 1900 року',description:'Виведи лише колонку title для книжок, у яких year більше за 1900.',table:'books',answer:{columns:['title'],rows:[['Лісова пісня'],['Тигролови'],['Місто']]}},
- {title:'Знайди товари дешевші за 100 грн',description:'Виведи колонки name і price для товарів, у яких price менше за 100.',table:'products',answer:{columns:['name','price'],rows:[['Зошит',35],['Ручка',20],['Олівець',10],['Папір',90],['Фломастери',75]]}},
- {title:'Знайди товари без залишку',description:'Виведи саме колонки name (назва товару) і quantity (кількість) для товарів, у яких quantity дорівнює 0.',table:'products',answer:{columns:['name','quantity'],rows:[['Ручка',0],['Папір',0]]}},
- {title:'Покажи оцінки з математики',description:'Виведи колонки student (ім’я учня) і score (бал) лише для рядків, у яких subject — «Математика».',table:'grades',answer:{columns:['student','score'],rows:[['Олена',10],['Максим',8],['Софія',12],['Іван',7],['Марія',11]]}}
+ {title:'Знайди товари дешевші за 100 грн',description:'З таблиці stationery виведи колонки name і price для товарів, у яких price менше за 100.',table:'stationery',answer:{columns:['name','price'],rows:[['Зошит',35],['Ручка',20],['Олівець',10],['Папір',90],['Фломастери',75]]}},
+ {title:'Знайди товари без залишку',description:'З таблиці stationery виведи саме колонки name (назва товару) і quantity (кількість) для товарів, у яких quantity дорівнює 0.',table:'stationery',answer:{columns:['name','quantity'],rows:[['Ручка',0],['Папір',0]]}},
+ {title:'Покажи оцінки з математики',description:'Виведи колонки student (ім’я учня) і score (бал) лише для рядків, у яких subject — «Математика».',table:'grades',answer:{columns:['student','score'],rows:[['Олена',10],['Максим',8],['Софія',12],['Іван',7],['Марія',11]]}},
+ {group:'Урок 1 · умови, обчислення й CASE',title:'Покажи категорії без повторень',description:'З таблиці products виведи список унікальних категорій в одному стовпці category.',table:'products',answer:{columns:['category'],rows:[['Аудіо'],['Аксесуари'],['Дисплеї'],['Відео'],['Накопичувачі']]}},
+ {group:'Урок 1 · умови, обчислення й CASE',title:'Знайди товари в діапазоні цін',description:'Знайди товари з ціною від 500 до 2000 грн включно. Виведи колонки name і price.',table:'products',answer:{columns:['name','price'],rows:[['Миша Swift',650],['Клавіатура TypePro',1450],['Колонка MiniSound',950],['Вебкамера Clear',1600],['Килимок XL',550],['Підставка Laptop',800]]}},
+ {group:'Урок 1 · умови, обчислення й CASE',title:'Знайди навушники',description:'Виведи колонку name для товарів, у назві яких є слово «Навушники».',table:'products',answer:{columns:['name'],rows:[['Навушники AirBeat'],['Навушники Studio']]}},
+ {group:'Урок 1 · умови, обчислення й CASE',title:'Обчисли ціну зі знижкою',description:'Для кожного товару виведи name, price та обчислювану колонку discounted_price — ціну зі знижкою 10%.',table:'products',answer:{columns:['name','price','discounted_price'],rows:[['Навушники AirBeat',1800,1620],['Миша Swift',650,585],['Клавіатура TypePro',1450,1305],['Монітор View 24',5200,4680],['Монітор View 27',7800,7020],['Колонка MiniSound',950,855],['Мікрофон Talk',2300,2070],['Вебкамера Clear',1600,1440],['Флешка 64GB',420,378],['SSD 1TB',3100,2790],['Килимок XL',550,495],['Навушники Studio',4200,3780],['Камера Stream',3900,3510],['Флешка 128GB',700,630],['Підставка Laptop',800,720]]}},
+ {group:'Урок 1 · умови, обчислення й CASE',title:'Визнач статус залишку',description:'Для кожного товару виведи name, stock і колонку stock_status: «Немає» для stock = 0, «Мало» для stock від 1 до 4, «Достатньо» для stock не менше 5.',table:'products',answer:{columns:['name','stock','stock_status'],rows:[['Навушники AirBeat',12,'Достатньо'],['Миша Swift',25,'Достатньо'],['Клавіатура TypePro',8,'Достатньо'],['Монітор View 24',5,'Достатньо'],['Монітор View 27',3,'Мало'],['Колонка MiniSound',18,'Достатньо'],['Мікрофон Talk',0,'Немає'],['Вебкамера Clear',7,'Достатньо'],['Флешка 64GB',40,'Достатньо'],['SSD 1TB',6,'Достатньо'],['Килимок XL',30,'Достатньо'],['Навушники Studio',4,'Мало'],['Камера Stream',2,'Мало'],['Флешка 128GB',0,'Немає'],['Підставка Laptop',15,'Достатньо']]}},
+ {group:'Урок 1 · умови, обчислення й CASE',title:'Знайди товари з високим рейтингом',description:'Виведи name, price і rating для товарів із рейтингом не нижче 4.5 та ціною меншою за 4000 грн.',table:'products',answer:{columns:['name','price','rating'],rows:[['Навушники AirBeat',1800,4.6],['Клавіатура TypePro',1450,4.7],['Мікрофон Talk',2300,4.5],['SSD 1TB',3100,4.8],['Камера Stream',3900,4.6]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Порахуй товари в каталозі',description:'Порахуй усі рядки в products. Виведи один стовпець і назви його total_products.',table:'products',answer:{columns:['total_products'],rows:[[15]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Порахуй товари й середню ціну за категоріями',description:'Для кожної category виведи кількість товарів як product_count і середню ціну як average_price, округлену до двох знаків.',table:'products',answer:{columns:['category','product_count','average_price'],rows:[['Аудіо',4,2312.5],['Аксесуари',4,862.5],['Дисплеї',2,6500],['Відео',2,2750],['Накопичувачі',3,1406.67]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Знайди дорогі категорії',description:'Покажи category і average_price для категорій, у яких середня ціна товарів більша за 2000 грн.',table:'products',answer:{columns:['category','average_price'],rows:[['Аудіо',2312.5],['Дисплеї',6500],['Відео',2750]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Знайди найдорожчий товар',description:'Виведи name і price товару або товарів, ціна яких дорівнює найбільшій ціні в таблиці. Використай підзапит із MAX(price).',table:'products',answer:{columns:['name','price'],rows:[['Монітор View 27',7800]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Знайди товари дорожчі за середню ціну',description:'Виведи name і price для товарів, ціна яких вища за середню ціну всього каталогу. Використай підзапит із AVG(price).',table:'products',answer:{columns:['name','price'],rows:[['Монітор View 24',5200],['Монітор View 27',7800],['SSD 1TB',3100],['Навушники Studio',4200],['Камера Stream',3900]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Знайди товари з рейтингом вище середнього',description:'Виведи name і rating для товарів, рейтинг яких вищий за середній рейтинг каталогу. Використай підзапит із AVG(rating).',table:'products',answer:{columns:['name','rating'],rows:[['Навушники AirBeat',4.6],['Клавіатура TypePro',4.7],['Монітор View 24',4.8],['Монітор View 27',4.9],['Мікрофон Talk',4.5],['SSD 1TB',4.8],['Навушники Studio',4.9],['Камера Stream',4.6]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Знайди категорії щонайменше з трьома товарами',description:'Виведи category і product_count лише для категорій, у яких є три або більше товарів.',table:'products',answer:{columns:['category','product_count'],rows:[['Аудіо',4],['Аксесуари',4],['Накопичувачі',3]]}},
+ {group:'Урок 2 · групування й підзапити',title:'Знайди товари брендів із порожнім залишком',description:'Виведи name і brand для товарів брендів, у яких є хоча б один товар із stock = 0. Використай підзапит із IN.',table:'products',answer:{columns:['name','brand'],rows:[['Колонка MiniSound','Sonic'],['Мікрофон Talk','Sonic'],['Навушники Studio','Sonic'],['Флешка 64GB','DataX'],['SSD 1TB','DataX'],['Флешка 128GB','DataX']]}}
 ];
 let active=0, SQL=null, currentUser=null, completedIds=[];
 const $=id=>document.getElementById(id);
 document.getElementById('classSelect').addEventListener('change',event=>{if(event.target.value==='10Д')return;window.location.href='/?class='+encodeURIComponent(event.target.value)});
 function renderTask(){const t=tasks[active];$('title').textContent=t.title;$('description').textContent=t.description;$('query').value='';$('schema').textContent=tablesInfo;$('output').className='output';$('output').textContent='Результат запиту з’явиться тут.';document.querySelectorAll('.task').forEach((x,i)=>x.classList.toggle('active',i===active));}
 function updateTaskList(){document.querySelectorAll('.task').forEach((button,index)=>{const done=completedIds.includes(index);button.classList.toggle('done',done);button.querySelector('.task-status').textContent=done?'✓ виконано':''})}
-function makeDatabase(){const db=new SQL.Database();db.run(`CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT, class TEXT, age INTEGER); INSERT INTO students (id,name,class,age) VALUES (1,'Олена','10Д',15),(2,'Максим','10Д',16),(3,'Софія','10Д',14),(4,'Іван','10Д',16),(5,'Марія','10Д',15),(6,'Андрій','10Д',17),(7,'Тарас','9А',16),(8,'Дарина','9Г',13); CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT,author TEXT,year INTEGER); INSERT INTO books (id,title,author,year) VALUES (1,'Кобзар','Тарас Шевченко',1840),(2,'Лісова пісня','Леся Українка',1911),(3,'На крилах пісень','Леся Українка',1893),(4,'Тигролови','Іван Багряний',1944),(5,'Місто','Валер’ян Підмогильний',1928),(6,'Кайдашева сім’я','Іван Нечуй-Левицький',1879); CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT,price INTEGER,quantity INTEGER); INSERT INTO products (id,name,price,quantity) VALUES (1,'Зошит',35,12),(2,'Ручка',20,0),(3,'Рюкзак',850,4),(4,'Олівець',10,20),(5,'Пенал',120,5),(6,'Папір',90,0),(7,'Фломастери',75,8); CREATE TABLE grades (id INTEGER PRIMARY KEY, student TEXT,subject TEXT,score INTEGER); INSERT INTO grades (id,student,subject,score) VALUES (1,'Олена','Математика',10),(2,'Максим','Математика',8),(3,'Софія','Математика',12),(4,'Іван','Математика',7),(5,'Марія','Математика',11),(6,'Андрій','Інформатика',9)`);return db;}
+function makeDatabase(){
+ const db=new SQL.Database();
+ db.run(`
+  CREATE TABLE students (id INTEGER PRIMARY KEY, name TEXT, class TEXT, age INTEGER);
+  INSERT INTO students VALUES
+   (1,'Олена','10Д',15),(2,'Максим','10Д',16),(3,'Софія','10Д',14),
+   (4,'Іван','10Д',16),(5,'Марія','10Д',15),(6,'Андрій','10Д',17),
+   (7,'Тарас','9А',16),(8,'Дарина','9Г',13);
+
+  CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, author TEXT, year INTEGER);
+  INSERT INTO books VALUES
+   (1,'Кобзар','Тарас Шевченко',1840),(2,'Лісова пісня','Леся Українка',1911),
+   (3,'На крилах пісень','Леся Українка',1893),(4,'Тигролови','Іван Багряний',1944),
+   (5,'Місто','Валер’ян Підмогильний',1928),(6,'Кайдашева сім’я', 'Іван Нечуй-Левицький',1879);
+
+  CREATE TABLE stationery (id INTEGER PRIMARY KEY, name TEXT, price INTEGER, quantity INTEGER);
+  INSERT INTO stationery VALUES
+   (1,'Зошит',35,12),(2,'Ручка',20,0),(3,'Рюкзак',850,4),
+   (4,'Олівець',10,20),(5,'Пенал',120,5),(6,'Папір',90,0),(7,'Фломастери',75,8);
+
+  CREATE TABLE products (
+   id INTEGER PRIMARY KEY, name TEXT, category TEXT,
+   price REAL, stock INTEGER, rating REAL, brand TEXT
+  );
+  INSERT INTO products VALUES
+   (1,'Навушники AirBeat','Аудіо',1800,12,4.6,'Aster'),
+   (2,'Миша Swift','Аксесуари',650,25,4.4,'Nexa'),
+   (3,'Клавіатура TypePro','Аксесуари',1450,8,4.7,'Nexa'),
+   (4,'Монітор View 24','Дисплеї',5200,5,4.8,'Aster'),
+   (5,'Монітор View 27','Дисплеї',7800,3,4.9,'Aster'),
+   (6,'Колонка MiniSound','Аудіо',950,18,4.1,'Sonic'),
+   (7,'Мікрофон Talk','Аудіо',2300,0,4.5,'Sonic'),
+   (8,'Вебкамера Clear','Відео',1600,7,4.2,'Nexa'),
+   (9,'Флешка 64GB','Накопичувачі',420,40,4.0,'DataX'),
+   (10,'SSD 1TB','Накопичувачі',3100,6,4.8,'DataX'),
+   (11,'Килимок XL','Аксесуари',550,30,4.3,'Nexa'),
+   (12,'Навушники Studio','Аудіо',4200,4,4.9,'Sonic'),
+   (13,'Камера Stream','Відео',3900,2,4.6,'Aster'),
+   (14,'Флешка 128GB','Накопичувачі',700,0,4.2,'DataX'),
+   (15,'Підставка Laptop','Аксесуари',800,15,4.1,'Nexa');
+
+  CREATE TABLE grades (id INTEGER PRIMARY KEY, student TEXT, subject TEXT, score INTEGER);
+  INSERT INTO grades VALUES
+   (1,'Олена','Математика',10),(2,'Максим','Математика',8),
+   (3,'Софія','Математика',12),(4,'Іван','Математика',7),
+   (5,'Марія','Математика',11),(6,'Андрій','Інформатика',9);
+ `);
+ return db;
+}
 function isCorrect(results,task){if(results.length!==1)return false;const actual=results[0];if(JSON.stringify(actual.columns)!==JSON.stringify(task.answer.columns))return false;const normalize=rows=>rows.map(row=>JSON.stringify(row)).sort();return JSON.stringify(normalize(actual.values))===JSON.stringify(normalize(task.answer.rows))}
 function showRows(result,correct){if(!result.length){$('output').textContent='Запит не повернув таблицю з результатами.'}else{const {columns,values}=result[0],table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr');columns.forEach(name=>{const th=document.createElement('th');th.textContent=name;tr.append(th)});thead.append(tr);table.append(thead);const tbody=document.createElement('tbody');values.slice(0,200).forEach(row=>{const tr=document.createElement('tr');row.forEach(value=>{const td=document.createElement('td');td.textContent=value===null?'NULL':String(value);tr.append(td)});tbody.append(tr)});table.append(tbody);$('output').replaceChildren(table);if(values.length>200){const note=document.createElement('p');note.textContent='Показано перші 200 рядків.';$('output').append(note)}}const feedback=document.createElement('p');feedback.className='feedback '+(correct?'right':'wrong');feedback.textContent=correct?'✓ Правильно! Результат відповідає задачі.':'Ще не збігається. Перевір назви колонок, умову та результат.';$('output').append(feedback)}
 async function apiRequest(url,options={}){const response=await fetch(url,options);const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||'Не вдалося виконати запит.');return data}
@@ -80,6 +167,21 @@ async function setAuthenticatedUser(user){currentUser=user;$('studentName').text
 async function checkStudentSession(){try{await setAuthenticatedUser(await apiRequest('/api/me'))}catch{$('authOverlay').hidden=false}}
 async function authenticate(mode){$('authError').textContent='';try{const user=await apiRequest('/api/'+mode,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('authUsername').value.trim(),password:$('authPassword').value})});$('authPassword').value='';await setAuthenticatedUser(user)}catch(error){$('authError').textContent=error.message}}
 async function runQuery(){const button=$('run');button.disabled=true;button.textContent='Виконується…';$('output').className='output';$('output').textContent='Виконуємо запит у тимчасовій базі…';let db;try{if(!SQL){if(!window.initSqlJs)throw Error('Не вдалося завантажити SQL-движок. Перевірте інтернет-з’єднання.');SQL=await initSqlJs({locateFile:file=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/'+file})}const source=$('query').value;if(source.length>10000)throw Error('Запит задовгий (максимум 10 000 символів).');db=makeDatabase();const result=db.exec(source);const correct=isCorrect(result,tasks[active]);showRows(result,correct);if(correct){try{await markSqlComplete(active)}catch(error){const saveMessage=document.createElement('p');saveMessage.className='feedback wrong';saveMessage.textContent='Відповідь правильна, але прогрес не зберігся: '+error.message;$('output').append(saveMessage)}}}catch(e){$('output').className='output error';$('output').textContent='Помилка SQL: '+(e.message||String(e))}finally{if(db)db.close();button.disabled=false;button.innerHTML='▶ &nbsp; Запустити запит'}}
-tasks.forEach((task,index)=>{const button=document.createElement('button');button.className='task';button.innerHTML=`${String(index+1).padStart(2,'0')} · ${task.title}<span class="task-status"></span><small>${task.description}</small>`;button.onclick=()=>{active=index;renderTask()};$('tasks').append(button)});
+const taskGroups=new Map();
+tasks.forEach((task,index)=>{
+ const group=task.group||'Основи · SELECT і WHERE';
+ if(!taskGroups.has(group)){
+  taskGroups.set(group,[]);
+  const heading=document.createElement('h3');
+  heading.className='task-group-heading';
+  heading.textContent=group;
+  $('tasks').append(heading);
+ }
+ const button=document.createElement('button');
+ button.className='task';
+ button.innerHTML=`${String(index+1).padStart(2,'0')} · ${task.title}<span class="task-status"></span><small>${task.description}</small>`;
+ button.onclick=()=>{active=index;renderTask()};
+ $('tasks').append(button);
+});
 $('run').onclick=runQuery;$('query').addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();runQuery()}if(e.key==='Tab'){e.preventDefault();const el=e.target,a=el.selectionStart,b=el.selectionEnd;el.value=el.value.slice(0,a)+'  '+el.value.slice(b);el.selectionStart=el.selectionEnd=a+2}});$('authForm').addEventListener('submit',e=>{e.preventDefault();authenticate('login')});$('register').onclick=()=>authenticate('register');$('logout').onclick=async()=>{try{await apiRequest('/api/logout',{method:'POST'})}finally{currentUser=null;completedIds=[];$('studentName').textContent='Гість';$('logout').hidden=true;$('authOverlay').hidden=false;updateTaskList()}};$('classSelect').addEventListener('change',event=>{if(event.target.value==='10Д')return;window.location.href='/?class='+encodeURIComponent(event.target.value)});renderTask();checkStudentSession();
 </script></body></html>
