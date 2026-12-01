@@ -4,7 +4,7 @@ import secrets
 import hmac
 from datetime import timedelta
 
-from flask import Flask, jsonify, request, send_from_directory, session
+from flask import Flask, jsonify, redirect, request, send_from_directory, session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect, text
 from dotenv import load_dotenv
@@ -147,7 +147,7 @@ def teacher_submissions_home():
 
 @app.get("/teacher/sql")
 def teacher_sql_home():
-    return send_from_directory(BASE_DIR, "teacher_sql.html")
+    return redirect("/teacher?class=10%D0%94")
 
 
 @app.get("/sql")
