@@ -25,7 +25,7 @@ def task_count_for(class_name):
 
 load_dotenv(os.path.join(BASE_DIR, ".env.local"))
 IS_DEPLOYED = bool(os.environ.get("DYNO")) or os.environ.get("RENDER", "").lower() == "true"
-app = Flask(__name__, static_folder=None)
+app = Flask(__name__, static_folder="static", static_url_path="/static")
 secret_key = os.environ.get("SECRET_KEY")
 if IS_DEPLOYED and not secret_key:
     raise RuntimeError("Set a stable SECRET_KEY in the deployment environment before starting the app.")
