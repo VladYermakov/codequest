@@ -14,9 +14,12 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CLASS_NAMES = {"8В", "9А", "9Г"}
 TEACHER_CLASS_NAMES = CLASS_NAMES | {"10Д"}
 CLASS_TASK_COUNTS = {"8В": 27, "9А": 26, "9Г": 26}
+SQL_TASK_COUNT = 24
 
 
 def task_count_for(class_name):
+    if class_name == "10Д":
+        return SQL_TASK_COUNT
     return CLASS_TASK_COUNTS.get(class_name, 10)
 
 
@@ -76,6 +79,7 @@ class Completion(db.Model):
     account_id = db.Column(db.Integer, db.ForeignKey("account.id"), nullable=False, index=True)
     class_name = db.Column(db.String(8), nullable=False)
     challenge_id = db.Column(db.Integer, nullable=False)
+    completed_at = db.Column(db.DateTime, nullable=True, default=db.func.now())
     __table_args__ = (db.UniqueConstraint("account_id", "class_name", "challenge_id"),)
 
 
@@ -139,6 +143,11 @@ def teacher_home():
 @app.get("/teacher/submissions")
 def teacher_submissions_home():
     return send_from_directory(BASE_DIR, "teacher_submissions.html")
+
+
+@app.get("/teacher/sql")
+def teacher_sql_home():
+    return send_from_directory(BASE_DIR, "teacher_sql.html")
 
 
 @app.get("/sql")
@@ -210,10 +219,13 @@ def teacher_progress():
         participants = SQLParticipant.query.join(Account).order_by(Account.username.asc()).all()
         completed_by_account = {}
         for row in SQLCompletion.query.order_by(SQLCompletion.challenge_id.asc()):
-            completed_by_account.setdefault(row.account_id, []).append(row.challenge_id)
+            completed_by_account.setdefault(row.account_id, []).append({
+                "challenge_id": row.challenge_id,
+                "completed_at": row.completed_at.isoformat(timespec="minutes") if row.completed_at else None,
+            })
         students = [{
             "username": participant.account.username,
-            "completed_ids": completed_by_account.get(participant.account_id, []),
+            "completed_tasks": completed_by_account.get(participant.account_id, []),
         } for participant in participants]
     else:
         account_ids = {row[0] for row in db.session.query(Completion.account_id).filter_by(class_name=class_name).distinct()}
@@ -222,21 +234,55 @@ def teacher_progress():
         accounts = Account.query.filter(Account.id.in_(account_ids)).order_by(Account.username.asc()).all() if account_ids else []
         completed_by_account = {}
         for row in Completion.query.filter_by(class_name=class_name).order_by(Completion.challenge_id.asc()):
-            completed_by_account.setdefault(row.account_id, []).append(row.challenge_id)
+            completed_by_account.setdefault(row.account_id, []).append({
+                "challenge_id": row.challenge_id,
+                "completed_at": row.completed_at.isoformat(timespec="minutes") if row.completed_at else None,
+            })
         students = [{
             "username": account.username,
-            "completed_ids": completed_by_account.get(account.id, []),
+            "completed_tasks": completed_by_account.get(account.id, []),
         } for account in accounts]
 
     score_by_name = {}
     for student in Student.query.filter_by(class_name=class_name).all():
         score_by_name[student.name.removeprefix(f"[{class_name}] ").casefold()] = student.score
     for student in students:
-        student["completed_ids"] = sorted(set(student["completed_ids"]))
-        student["completed_count"] = len(student["completed_ids"])
+        student["completed_tasks"].sort(key=lambda task: task["challenge_id"])
+        student["completed_ids"] = [task["challenge_id"] for task in student["completed_tasks"]]
+        student["completed_count"] = len(student["completed_tasks"])
         student["score"] = len(student["completed_ids"]) * 50 if class_name == "10Д" else score_by_name.get(student["username"].casefold(), 0)
     students.sort(key=lambda student: (-student["completed_count"], -student["score"], student["username"].casefold()))
     return jsonify(class_name=class_name, total_tasks=task_count_for(class_name), students=students)
+
+
+@app.get("/api/teacher/sql/progress")
+def teacher_sql_progress():
+    if not teacher_authenticated():
+        return jsonify(error="Потрібен вхід учителя."), 401
+
+    participants = SQLParticipant.query.join(Account).order_by(Account.username.asc()).all()
+    completions_by_account = {}
+    rows = SQLCompletion.query.join(Account).order_by(
+        Account.username.asc(), SQLCompletion.challenge_id.asc()
+    ).all()
+    for row in rows:
+        completions_by_account.setdefault(row.account_id, []).append({
+            "challenge_id": row.challenge_id,
+            "completed_at": row.completed_at.isoformat(timespec="minutes") if row.completed_at else None,
+        })
+
+    students = []
+    for participant in participants:
+        completed_tasks = completions_by_account.get(participant.account_id, [])
+        students.append({
+            "username": participant.account.username,
+            "completed_tasks": completed_tasks,
+            "completed_count": len(completed_tasks),
+            "score": len(completed_tasks) * 50,
+        })
+
+    students.sort(key=lambda student: (-student["completed_count"], -student["score"], student["username"].casefold()))
+    return jsonify(class_name="10Д", total_tasks=SQL_TASK_COUNT, students=students)
 
 
 @app.post("/api/teacher/grade")
@@ -449,7 +495,7 @@ def save_sql_progress():
         return jsonify(error="Увійдіть, щоб зберігати прогрес 10Д."), 401
     payload = request.get_json(silent=True) or {}
     challenge_id = payload.get("challenge_id")
-    if isinstance(challenge_id, bool) or not isinstance(challenge_id, int) or not 0 <= challenge_id < 24:
+    if isinstance(challenge_id, bool) or not isinstance(challenge_id, int) or not 0 <= challenge_id < SQL_TASK_COUNT:
         return jsonify(error="Невідоме SQL-завдання."), 400
     if SQLParticipant.query.filter_by(account_id=account.id).first() is None:
         db.session.add(SQLParticipant(account_id=account.id))
@@ -514,6 +560,10 @@ with app.app_context():
     if db.engine.dialect.name == "postgresql":
         with db.engine.begin() as connection:
             connection.execute(text("ALTER TABLE student ALTER COLUMN name TYPE VARCHAR(40)"))
+    completion_columns = {column["name"] for column in inspect(db.engine).get_columns("completion")}
+    if "completed_at" not in completion_columns:
+        with db.engine.begin() as connection:
+            connection.execute(text("ALTER TABLE completion ADD COLUMN completed_at TIMESTAMP NULL"))
 
 
 if __name__ == "__main__":
