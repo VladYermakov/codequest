@@ -13,7 +13,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CLASS_NAMES = {"8В", "9А", "9Г"}
 TEACHER_CLASS_NAMES = CLASS_NAMES | {"10Д"}
-CLASS_TASK_COUNTS = {"8В": 27, "9А": 26, "9Г": 26}
+CLASS_TASK_COUNTS = {"8В": 26, "9А": 26, "9Г": 26}
 SQL_TASK_COUNT = 24
 
 
@@ -21,6 +21,18 @@ def task_count_for(class_name):
     if class_name == "10Д":
         return SQL_TASK_COUNT
     return CLASS_TASK_COUNTS.get(class_name, 10)
+
+
+def completion_activity(completed_at, last_run_at=None):
+    """Return the latest available timestamp and what that timestamp means."""
+    if last_run_at is not None and (completed_at is None or last_run_at >= completed_at):
+        timestamp, activity_type = last_run_at, "Останній запуск"
+    else:
+        timestamp, activity_type = completed_at, "Зараховано"
+    return {
+        "activity_at": timestamp.isoformat(timespec="minutes") if timestamp else None,
+        "activity_type": activity_type if timestamp else None,
+    }
 
 
 load_dotenv(os.path.join(BASE_DIR, ".env.local"))
@@ -221,7 +233,7 @@ def teacher_progress():
         for row in SQLCompletion.query.order_by(SQLCompletion.challenge_id.asc()):
             completed_by_account.setdefault(row.account_id, []).append({
                 "challenge_id": row.challenge_id,
-                "completed_at": row.completed_at.isoformat(timespec="minutes") if row.completed_at else None,
+                **completion_activity(row.completed_at),
             })
         students = [{
             "username": participant.account.username,
@@ -233,10 +245,17 @@ def teacher_progress():
         account_ids.update(row[0] for row in db.session.query(ClassEnrollment.account_id).filter_by(class_name=class_name).distinct())
         accounts = Account.query.filter(Account.id.in_(account_ids)).order_by(Account.username.asc()).all() if account_ids else []
         completed_by_account = {}
+        last_runs = {
+            (row.account_id, row.challenge_id): row.updated_at
+            for row in Submission.query.filter_by(class_name=class_name).all()
+        }
         for row in Completion.query.filter_by(class_name=class_name).order_by(Completion.challenge_id.asc()):
             completed_by_account.setdefault(row.account_id, []).append({
                 "challenge_id": row.challenge_id,
-                "completed_at": row.completed_at.isoformat(timespec="minutes") if row.completed_at else None,
+                **completion_activity(
+                    row.completed_at,
+                    last_runs.get((row.account_id, row.challenge_id)),
+                ),
             })
         students = [{
             "username": account.username,
@@ -268,7 +287,7 @@ def teacher_sql_progress():
     for row in rows:
         completions_by_account.setdefault(row.account_id, []).append({
             "challenge_id": row.challenge_id,
-            "completed_at": row.completed_at.isoformat(timespec="minutes") if row.completed_at else None,
+            **completion_activity(row.completed_at),
         })
 
     students = []
